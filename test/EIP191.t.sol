@@ -56,4 +56,21 @@ contract EIP191Test is Test {
         vm.expectRevert("Invalid signature");
         eip191.recoverSigner(bytes32(0), 27, bytes32(0), bytes32(0));
     }
+
+    function testSignatureFailsWhenMessageIsChanged() public {
+        bytes32 originalHash = eip191.getMessageHash("Hello Ethereum");
+        bytes32 originalEthHash = eip191.getEthSignedMessageHash(originalHash);
+
+        (uint8 v, bytes32 r, bytes32 sigS) = vm.sign(privateKey, originalEthHash);
+
+        // Change one word in the original message
+        bytes32 changedHash = eip191.getMessageHash("Hello Blockchain");
+        bytes32 changedEthHash = eip191.getEthSignedMessageHash(changedHash);
+
+        address recovered = eip191.recoverSigner(changedEthHash, v, r, sigS);
+
+        // The original signature must not verify as the original signer
+        assertNotEq(recovered, signer);
+    }
+
 }
